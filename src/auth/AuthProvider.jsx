@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { logout, me, probe } from '../api/auth'
-import { DEVICE_CODES, setAuthErrorHandler } from '../api/client'
+import { me, probe } from '../api/auth'
+import { DEVICE_CODES, backendUrl, setAuthErrorHandler } from '../api/client'
 import { getFolder, listFolders, rootFolder } from '../api/folders'
 import { ROLE_CAPS } from '../lib/format'
 import { toast } from '../lib/toast'
@@ -120,7 +120,8 @@ export default function AuthProvider({ children }) {
     else if (authError === 'pending') navigate('/device-pending', { replace: true })
     else if (authError === 'sso_failed') {
       toast('Single sign-on failed. Try again.', 'error')
-      navigate('/login', { replace: true })
+      // sso_error stops the login page from sending the browser straight back to ADFS (no redirect loop).
+      navigate('/login?sso_error=1', { replace: true })
     } else if (authError) navigate('/blocked', { replace: true })
   }, [location.search, navigate])
 
@@ -128,12 +129,13 @@ export default function AuthProvider({ children }) {
     await queryClient.resetQueries()
   }, [queryClient])
 
-  const signOut = useCallback(async () => {
-    try { await logout() } catch { /* already signed out */ }
+  // Full-page sign-out through the backend (routes/auth.py GET /auth/logout): it ends the DMS session and
+  // then signs out at ADFS (single logout). backendUrl('/auth/logout') is exactly "/auth/logout" when the
+  // API is served from the same origin (VITE_API_BASE empty), and still works when the API is elsewhere.
+  const signOut = useCallback(() => {
     queryClient.clear()
-    toast('You have been signed out.', 'success')
-    navigate('/login', { replace: true })
-  }, [navigate, queryClient])
+    window.location.href = backendUrl('/auth/logout')
+  }, [queryClient])
 
   const value = useMemo(() => {
     const caps = new Set(capsQuery.data || [])

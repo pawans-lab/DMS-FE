@@ -19,8 +19,6 @@ import {
 import Login from './pages/auth/Login'
 import Message from './pages/auth/Message'
 import Mfa from './pages/auth/Mfa'
-import Register from './pages/auth/Register'
-import Setup from './pages/auth/Setup'
 import DocumentDetail from './pages/documents/DocumentDetail'
 import DocumentsIndex from './pages/documents/DocumentsIndex'
 import Browse from './pages/folders/Browse'
@@ -39,8 +37,6 @@ export const router = createBrowserRouter([
       {
         element: <AuthLayout />,
         children: [
-          { path: '/register', element: <Register /> },
-          { path: '/setup', element: <Setup /> },
           { path: '/mfa', element: <Mfa /> },
           { path: '/device-pending', element: <Message kind="pending" /> },
           { path: '/blocked', element: <Message kind="blocked" /> },
